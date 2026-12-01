@@ -1,0 +1,38 @@
+\documentclass[
+    11pt,
+    a4paper,
+    titlepage
+]{article}
+
+\input{preamble}
+\input{metadata}
+
+\begin{document}
+
+% Front matter
+\pagenumbering{roman}
+
+\input{titlepage}
+\setcounter{page}{2}
+\includepdf[pages=1]{declaration.pdf}
+
+\input{sections/abstracts}
+\tableofcontents
+
+% Main content
+\clearpage
+\pagenumbering{arabic}
+
+\input{sections/introduction}
+\input{sections/monte_carlo}
+\input{sections/model_problem}
+\input{sections/implementation}
+\input{sections/experiments}
+\clearpage
+\input{sections/conclusion}
+
+% Bibliography
+\clearpage
+\printbibliography\
+
+\end{document}

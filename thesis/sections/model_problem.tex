@@ -1,0 +1,380 @@
+\section{Model problem}\label{sec:model-problem}
+
+\subsection{Continuous Problem}
+Our model problem is an elliptic partial differential equation (PDE) with homogeneous Dirichlet boundary conditions which models diffusion.
+We deliberately restrict ourselves to classical solution theory.
+
+\begin{problem}[Diffusion]\label{prob:diffusion-nd}
+    % TODO: Which assumptions do we need for the operator to be well-defined?
+    % TODO: Enforce ellipticity with kappa > 0 here?
+    Let \(D \subseteq \R^n\) denote the spatial domain, \(\kappa \colon D \to \R \) denote the diffusion coefficient and \(f \colon D \to \R \) denote the source.
+    A function \(u \colon \overline{D} \to \R \) is called a solution of \cref{prob:diffusion-nd} if and only if
+    \begin{equation}
+        - \nabla \cdot \parens{\kappa(\vect{x}) \nabla u(\vect{x})} = f(\vect{x}), \qquad \forall \vect{x} \in D
+    \end{equation}
+    and
+    \begin{equation}
+        u(\vect{x}) = 0, \qquad \forall \vect{x} \in \partial D.
+    \end{equation}
+\end{problem}
+
+For simplicity, we will only consider the one-dimensional version of \cref{prob:diffusion-nd} under stronger regularity assumptions.
+This reduces to a second-order ordinary differential equation (ODE) boundary value problem (BVP).
+
+\begin{problem}[Diffusion in one dimension]\label{prob:diffusion-1d}
+    Let \(D = [a, b] \subseteq \R \) for \(a < b\), \(\kappa \in C^1(D)\) with \(\kappa > 0\) and \(f \in C^0(D)\).
+    A function \(u \in C^2(D)\) is called a solution if and only if
+    \begin{equation}
+        -\frac{\diff}{\diff x}\parens*{\kappa(x)\frac{\diff u(x)}{\diff x}} = f(x), \qquad \forall x \in (a, b)
+    \end{equation}
+    and
+    \begin{equation}
+        u(a) = u(b) = 0
+    \end{equation}
+\end{problem}
+
+We will now establish that \cref{prob:diffusion-1d} is well-posed.
+
+\begin{proposition}[Existence, uniqueness and solution representation]\label{prop:diffusion-unique-solution}
+    \cref{prob:diffusion-1d} has a unique solution \(u \in C^2(D)\) given by
+    \begin{equation}
+        \label{eq:solution-representation}
+        u(x) = \int_a^x \frac{C_{\kappa, f} - F(t)}{\kappa(t)} \diff t
+    \end{equation}
+    where
+    \begin{equation*}
+        F(x) := \int_a^x f(t) \diff t
+    \end{equation*}
+    and
+    \begin{equation*}
+        C_{\kappa, f} := \frac{\int_a^b \frac{F(t)}{\kappa(t)} \diff t}{\int_a^b \frac{1}{\kappa(t)} \diff t}
+    \end{equation*}
+\end{proposition}
+
+\begin{proof}
+    Since \(f \in C^0(D)\), we have \(F \in C^1(D)\).
+    Since \(\kappa \in C^0(D)\) and \(\kappa > 0\), we have that \(\frac{1}{\kappa} \in C^0(D)\), so \(C_{\kappa, f}\) and \(u\) are well-defined.
+    It follows from \(F,\kappa \in C^1(D)\) that \(u \in C^2(D)\).
+    By the fundamental theorem of calculus we then have
+    \begin{equation*}
+        u' = \frac{C_{\kappa, f} - F}{\kappa}
+    \end{equation*}
+    and finally
+    \begin{equation*}
+        -(\kappa u')' = f
+    \end{equation*}
+    The first boundary condition \(u(a) = 0\) follows directly from the integral definition; the second \(u(b) = 0\) follows from the definition of \(C_{\kappa, f}\).
+    Hence, \cref{eq:solution-representation} defines a solution.
+
+    For uniqueness, let \(v \in C^2(D)\) be a solution.
+    Integration yields
+    \begin{equation*}
+        \kappa v' = c - F
+    \end{equation*}
+    where \(c = \kappa(a)v'(a)\). Integrating again and using \(v(a) = 0\) gives
+    \begin{equation*}
+        v(x) = \int_a^x \frac{c - F(t)}{\kappa(t)} \diff t.
+    \end{equation*}
+    Finally, \(v(b) = 0\) forces \(c = C_{\kappa, f}\). Hence \(v = u\), proving uniqueness.
+\end{proof}
+
+% TODO: Establish continuous dependence of solution on data (kappa, f)?
+
+For MLMC, we must reduce the infinite dimensional solution of \cref{prob:diffusion-1d} to a finite dimensional quantity of interest (QoI).
+For this, we introduce the domain average.
+
+\begin{definition}[Domain average]
+    For \(u \in C^0([a, b])\) we define the domain average as
+    \begin{equation}
+        \G_{[a, b]}(u) := \frac{1}{b - a} \int_a^b u(x) \diff x.
+    \end{equation}
+\end{definition}
+
+Finally, we must introduce randomness to the problem.
+
+\begin{problem}[Diffusion with random data]\label{prob:diffusion-random}
+    Let \(\vect{\Theta} \colon \Omega \to K\) be a random vector with \(K \subseteq \R^m\) nonempty and compact.
+    Let \(D = [a, b]\) with \(a < b\), \(\kappa \in C^1(D \times K)\) with \(\kappa > 0\) and \(f \in C^0(D \times K)\).
+    We call \(u(\cdot; \vect{\theta}) \in C^2(D)\) a solution for \(\vect{\theta} \in K\) if and only if
+    \begin{align}
+        -\frac{\diff}{\diff x}\parens*{\kappa(x; \vect{\theta})\frac{\diff u}{\diff x}(x; \vect{\theta})} & = f(x; \vect{\theta}), \qquad \forall x \in (a, b), \\
+        u(a; \vect{\theta}) = u(b; \vect{\theta})                                                         & = 0.
+    \end{align}
+\end{problem}
+
+\begin{proposition}[Unique solvability of random data diffusion]
+    \cref{prob:diffusion-random} has a unique solution for every \(\vect{\theta} \in K\).
+\end{proposition}
+
+\begin{proof}
+    Follows directly from~\cref{prop:diffusion-unique-solution}.
+\end{proof}
+
+We can now define the random QoI for MLMC as
+\begin{equation}
+    Q(\omega) := \G_{[a, b]}(u(\cdot;\vect{\Theta}(\omega))).
+\end{equation}
+
+Note that the solution representation from~\cref{prop:diffusion-unique-solution} implies continuous dependence of the QoI on the parameter, with compactness of \(K\) ensuring a finite second moment.
+Therefore, the QoI satisfies the integrability assumptions required for the MLMC analysis.
+
+\subsection{Spatial Discretization}
+% TODO: Separate uniform grids from general grids
+We will start by replacing the continuous spatial domain \(D = [a, b]\) with a finite sequence of points called a grid.
+
+\begin{definition}[Uniform grid]
+    Let \(D = [a, b]\) with \(a < b\). We call \(\vect{x}^h \in \R^n\) a uniform grid on \(D\) with mesh width
+    \begin{equation}
+        h = \frac{b - a}{n+1}
+    \end{equation}
+    if and only if
+    \begin{equation}\label{eq:uniform-grid}
+        x_i^h := a + i h, \qquad i=0, \dots, n+1.
+    \end{equation}
+\end{definition}
+
+Note that the vector \(\vect{x}^h = \parens{x^h_1, \dots, x^h_n}^T\) contains only the interior grid points, since our Dirichlet boundary conditions already prescribe the boundary values.
+The boundary grid points \(x^h_0 = a\) and \(x^h_{n+1} = b\) are included in \cref{eq:uniform-grid} for notational convenience.
+
+We will sometimes abuse notation by writing \(f(\vect{x})\) for a scalar function \(f \colon \R \to \R \) and vector \(\vect{x} \in \R^n\) to denote the vector obtained by applying \(f\) to each component of \(\vect{x}\), i.e.
+\begin{equation*}
+    f(\vect{x}) = \parens{f(x_1), \dots, f(x_n)}^T.
+\end{equation*}
+
+To quantify the discretization error, we will need to specify an appropriate norm.
+
+\begin{definition}[Grid norm]
+    For \(p \geq 1\), let \(\norm{\cdot}_p \colon \R^n \to \R \) denote the \(p\)-norm on \(\R^n\) defined by
+    \begin{equation*}
+        \norm{\vect{x}}_p = \parens*{\sum_{i=1}^n |x_i|^p}^{1/p}, \qquad \forall \vect{x} \in \R^n.
+    \end{equation*}
+    For \(h > 0\), we define the corresponding grid norm \(\norm{\cdot}_{p,h} : \R^n \to \R \) as
+    \begin{align*}
+        \norm{\vect{x}}_{p, h} = \parens*{h \sum_{i=1}^n |x_i|^p}^{1/p}, \qquad \forall \vect{x} \in \R^n.
+    \end{align*}
+    Note that the induced matrix norm
+    \begin{equation*}
+        \norm{A} := \sup_{\norm{\vect{x}} \neq 0} \frac{\norm{A\vect{x}}}{\norm{\vect{x}}}, \qquad A \in \R^{n \times n},
+    \end{equation*}
+    of a \(p\)-norm \(\norm{\cdot}_p\) and its corresponding grid norm \(\norm{\cdot}_{p, h}\) is the same, since the scaling factor cancels, so we will omit the subscript \(h\) on induced matrix norms.
+\end{definition}
+
+The specific norm we should choose will become apparent after the next section.
+
+\subsection{Numerical Integration}
+We will now turn our attention to the domain average, which is defined in terms of an integral.
+We will approximate the integral using a finite set of integrand values \(\vect{u}^h \in \R^n\) on a uniform grid \(\vect{x}^h \in \R^n\).
+
+\begin{definition}[Composite trapezoidal rule]
+    For \(n \in \N \), we define
+    \begin{equation}
+        T^h(\vect{u}) = h\sum_{i=1}^n u_i, \qquad \vect{u} \in \R^n,
+    \end{equation}
+    which corresponds to the composite trapezoidal rule on a uniform grid with homogeneous Dirichlet boundary conditions.
+    The discrete domain average is then defined as
+    \begin{equation}
+        \G_{[a, b]}^h(\vect{u}) := \frac{T^h(\vect{u})}{b - a} = \frac{1}{n+1} \sum_{i=1}^n u_i, \qquad \vect{u} \in \R^n.
+    \end{equation}
+\end{definition}
+
+We will now show that the discrete domain average is a second order accurate approximation.
+\begin{proposition}[Second order accuracy of discrete domain average]\label{prop:quadrature-error}
+    Let \(u \in C^2([a, b])\) with \(u(a) = u(b) = 0\).
+    Let \(\vect{x}^h \in \R^n\) be a uniform grid on \([a, b]\) with mesh width \(h > 0\).
+    Then
+    \begin{equation}
+        \abs{\G^h(u(\vect{x}^h)) - \G(u)} \leq \frac{h^2}{12} \norm{u''}_\infty.
+    \end{equation}
+\end{proposition}
+
+\begin{proof}
+    See for example~\cite{davisChapter2Approximate1984}.
+\end{proof}
+
+\subsection{Finite Difference Method}
+This section is based on~\cite{levequeFiniteDifferenceMethods2007}.
+We first introduce a second-order finite difference approximation of the first derivative of a function.
+\begin{definition}[Centered two-point finite difference approximation]
+    Let \(u \colon [a, b] \to \R \) and \(0 < h < (b - a)/2\).
+    The centered two-point finite difference operator \(\findiff{h}\) is defined by
+    \begin{equation}
+        (\findiff{h}u)(x) := \frac{u(x + h) - u(x - h)}{2h}, \qquad x \in [a + h, b - h].
+    \end{equation}
+\end{definition}
+
+Based on this approximation, we will transform the continuous differential equation into a discrete set of algebraic equations.
+
+\begin{problem}[Discrete diffusion]\label{prob:diffusion-1d-discrete}
+    Let \(\vect{x}^h \in \R^n\) be a uniform grid on \([a, b]\) with mesh width \(h > 0\).
+    Our goal is to find an approximation \(\vect{u}^h \in \R^n\) of \(u\) at the grid points.
+
+    To do this, we first approximate the flux \(q := \kappa u'\) at the midway points of the grid
+    \begin{equation*}
+        x^h_{i + 1/2} := x^h_i + \frac{h}{2}
+    \end{equation*}
+    using a centered finite difference approximation with step size \(h/2\)
+    \begin{equation*}
+        q(x^h_{i + 1/2}) \approx q_{i+1/2} := \kappa(x^h_{i+1/2}) (\findiff{h/2}u)(x^h_{i+1/2}) = \kappa_{i + 1/2} \frac{u_{i+1}^h - u_i^h}{h}
+    \end{equation*}
+    where
+    \begin{equation*}
+        \kappa_{i+1/2} := \kappa(x^h_{i+1/2}).
+    \end{equation*}
+    These approximations are then used for a centered approximation
+    \begin{equation*}
+        q'(x_i^h) \approx (\findiff{h/2}q)(x_i^h) \approx (\findiff{h/2}(\kappa \findiff{h/2} u))(x_i^h)
+    \end{equation*}
+    of \(q' = -f\) at the actual grid points, giving
+    \begin{equation*}
+        f(x_i^h) = -q'(x_i^h) \approx -\frac{q_{i + 1/2} - q_{i - 1/2}}{h} = -\frac{\kappa_{i+1/2} (u_{i+1}^h - u_{i}^h) - \kappa_{i-1/2} (u_{i}^h - u_{i-1}^h)}{h^2}.
+    \end{equation*}
+    The resulting linear system of equations in \(\vect{u}^h\)
+    \begin{equation*}
+        \frac{1}{h^2} \brackets*{-\kappa_{i-1/2} u_{i-1}^h + (\kappa_{i-1/2} + \kappa_{i+1/2}) u_i^h - \kappa_{i+1/2} u_{i+1}^h} = f(x_i^h), \qquad i=1, \dots, n
+    \end{equation*}
+    can be written in matrix form as
+    \begin{equation}\label{eq:fd-linear-system}
+        A^h \vect{u}^h = \vect{f}^h
+    \end{equation}
+    where
+    \begin{equation*}
+        A^h = \frac{1}{h^2}
+        \begin{bmatrix}
+            \kappa_{1/2}+\kappa_{3/2} & -\kappa_{3/2}             &                 &                               &                               \\
+            -\kappa_{3/2}             & \kappa_{3/2}+\kappa_{5/2} & -\kappa_{5/2}   &                               &                               \\
+                                      & \ddots                    & \ddots          & \ddots                        &                               \\[4pt]
+                                      &                           & -\kappa_{n-3/2} & \kappa_{n-3/2}+\kappa_{n-1/2} & -\kappa_{n-1/2}               \\
+                                      &                           &                 & -\kappa_{n-1/2}               & \kappa_{n-1/2}+\kappa_{n+1/2}
+        \end{bmatrix}
+    \end{equation*}
+    and
+    \begin{equation*}
+        f^h_i = f(x_i^h), \qquad i=1, \dots, n.
+    \end{equation*}
+\end{problem}
+
+We will now show that this yields a parameter-uniform second-order accurate approximation of the original problem.
+
+\begin{proposition}[Second order finite difference error]\label{prop:finite-difference-error}
+    Let \(D = [a, b]\) with \(a < b\) and \(K \subseteq \R^m\) nonempty compact.
+    Let \(\kappa \in C^3(D \times K)\) with \(\kappa > 0\) and \(f \in C^2(D \times K)\).
+    For \(\vect{\theta} \in K\), let \(u(\cdot; \vect{\theta})\) denote the solution of \cref{prob:diffusion-random} and let \(\vect{u}^h(\vect{\theta})\) denote the solution of \cref{prob:diffusion-1d-discrete} on the uniform grid \(\vect{x}^h \in \R^n\) with mesh width \(h > 0\).
+    Then there exists a constant \(C_\text{FD} > 0\) such that for all \(\vect{\theta} \in K\) and \(h > 0\)
+    \begin{equation}
+        \norm{\vect{u}^h(\vect{\theta}) - u(\vect{x}^h; \vect{\theta})}_{2, h} \leq C_\text{FD} h^2.
+    \end{equation}
+\end{proposition}
+
+\begin{proof}
+    We define the truncation error as
+    \begin{equation*}
+        \vect{\tau}^h(\vect{\theta}) = A^h(\vect{\theta})u(\vect{x}^h; \vect{\theta}) - f^h(\vect{\theta}).
+    \end{equation*}
+    From~\cite[Section 24.4.1]{salgadoFiniteDifferenceMethods2022} we have that
+    \begin{equation*}
+        \norm{\vect{\tau}^h(\vect{\theta})}_\infty \leq C_\text{trun} h^2
+    \end{equation*}
+    for a constant \(C_\text{trun} > 0\) which can be chosen uniformly in \(\vect{\theta}\) since the required derivatives of \(\kappa \) and \(u\) are continuous on the compact set \(D \times K\).
+    Note that the necessary regularity of \(u(\cdot; \vect{\theta}) \in C^4(D)\) follows from the solution representation in \cref{prop:diffusion-unique-solution} and the regularity assumptions on \(\kappa \) and \(f\).
+
+    Defining the discretization error as
+    \begin{equation*}
+        \vect{e}^h(\vect{\theta}) := u(\vect{x}^h; \vect{\theta}) - \vect{u}^h(\vect{\theta})
+    \end{equation*}
+    yields
+    \begin{equation*}
+        A^h(\vect{\theta})\vect{e}^h(\vect{\theta}) = \vect{\tau}^h(\vect{\theta})
+    \end{equation*}
+    by using \(A^h(\vect{\theta})\vect{u}^h(\vect{\theta}) = f^h(\vect{\theta})\). By using~\cite[Theorems 24.34 and 24.35]{salgadoFiniteDifferenceMethods2022} we then obtain
+    \begin{equation*}
+        \norm{\vect{e}^h(\vect{\theta})}_{2,h} \leq C_\text{stab} \norm{\vect{\tau}^h(\vect{\theta})}_{2,h}
+    \end{equation*}
+    with a constant \(C_\text{stab} > 0\) which can be chosen uniformly in \(h\) and \(\vect{\theta}\) because \(\kappa \) has a uniform positive lower bound.
+
+    By estimating the 2-norm via
+    \begin{equation*}
+        \norm{\vect{x}}_{2, h} \leq \sqrt{b - a}\norm{\vect{x}}_\infty, \qquad \forall \vect{x} \in \R^n
+    \end{equation*}
+    we finally obtain
+    \begin{equation*}
+        \norm{\vect{e}^h(\vect{\theta})}_{2,h} \leq \sqrt{b - a} C_\text{stab} C_\text{trun}h^2
+    \end{equation*}
+    proving the result with \(C_\text{FD} := \sqrt{b - a} C_\text{stab} C_\text{trun}\).
+\end{proof}
+
+We can now establish the overall accuracy of the discrete QoI.
+
+\begin{proposition}[Second order discrete QoI error]\label{prop:discrete-qoi-error}
+    Let \(D = [a, b]\) with \(a < b\) and \(K \subseteq \R^m\) nonempty compact.
+    Let \(\kappa \in C^3(D \times K)\) with \(\kappa > 0\) and \(f \in C^2(D \times K)\).
+    For \(\vect{\theta} \in K\), let \(u(\cdot; \vect{\theta})\) denote the solution of \cref{prob:diffusion-random} and let \(\vect{u}^h(\vect{\theta})\) denote the solution of \cref{prob:diffusion-1d-discrete} on the uniform grid \(\vect{x}^h \in \R^n\) with mesh width \(h > 0\).
+    Then there exists a constant \(C_\text{disc} > 0\) such that for all \(\vect{\theta} \in K\) and \(h > 0\)
+    \begin{equation}
+        \abs{\G^h(\vect{u}^h(\vect{\theta})) - \G(u(\cdot; \vect{\theta}))} \leq C_\text{disc} h^2.
+    \end{equation}
+\end{proposition}
+
+\begin{proof}
+    We can split the total error into finite difference and quadrature contributions via the triangle inequality as
+    \begin{align*}
+        \abs{\G^h(\vect{u}^h(\vect{\theta})) - \G(u(\cdot; \vect{\theta}))} \leq & \abs{\G^h(\vect{u}^h(\vect{\theta})) - \G^h(u(\vect{x}^h; \vect{\theta}))} \\
+        +                                                                        & \abs{\G^h(u(\vect{x}^h; \vect{\theta})) - \G(u(\cdot; \vect{\theta}))}.
+    \end{align*}
+    The finite difference error can be bounded by first using Cauchy-Schwarz to obtain
+    \begin{equation*}
+        \abs{\G^h(\vect{v})} = \frac{h}{b-a} \abs*{\sum_{i=1}^n v_i} \leq \frac{\sqrt{nh}}{b - a} \norm{\vect{v}}_{2,h} \leq \frac{1}{\sqrt{b - a}}\norm{\vect{v}}_{2,h}, \qquad \forall \vect{v} \in \R^n,
+    \end{equation*}
+    and then applying~\cref{prop:finite-difference-error} to get
+    \begin{equation*}
+        \abs{\G^h(\vect{u}^h(\vect{\theta})) - \G^h(u(\vect{x}^h; \vect{\theta}))} = \abs{\G^h(\vect{e}^h(\vect{\theta}))} \leq \frac{C_\text{FD}}{\sqrt{b- a}}h^2.
+    \end{equation*}
+    The quadrature error is bounded by~\cref{prop:quadrature-error} as
+    \begin{equation*}
+        \abs{\G^h(u(\vect{x}^h; \vect{\theta})) - \G(u(\cdot; \vect{\theta}))} \leq \frac{\norm{u''(\cdot; \vect{\theta})}_\infty}{12}h^2 \leq C_\text{quad} h^2
+    \end{equation*}
+    where \(C_\text{quad} > 0\) is a uniform bound on \(\norm{u''(\cdot; \vect{\theta})}_\infty/12\) which exists by continuity and compactness.
+
+    Together this proves the result with
+    \begin{equation*}
+        C_\text{disc} = \frac{C_\text{FD}}{\sqrt{b-a}} + C_\text{quad}.
+    \end{equation*}
+\end{proof}
+
+Finally, we establish decay rates for the MLMC bias and variance.
+
+\begin{theorem}[Second order bias and fourth order variance decay]
+    Let \(D = [a, b]\) with \(a < b\) and \(K \subseteq \R^m\) nonempty compact.
+    Let \(\kappa \in C^3(D \times K)\) with \(\kappa > 0\) and \(f \in C^2(D \times K)\).
+    For \(\vect{\theta} \in K\), let \(u(\cdot; \vect{\theta})\) denote the solution of \cref{prob:diffusion-random} and let \(\vect{u}^h(\vect{\theta})\) denote the solution of \cref{prob:diffusion-1d-discrete} on the uniform grid \(\vect{x}^h \in \R^n\) with mesh width \(h > 0\).
+
+    Let \(\vect{\Theta} \colon \Omega \to K\) be a random vector.
+    Denote the QoI as \(Q := \G(u(\cdot; \vect{\Theta}))\). For \(\ell \in \N_0\) denote the discrete QoI as \(Q_\ell := \G^{h_\ell}(\vect{u}^{h_\ell}(\vect{\Theta}))\) with geometrically refined mesh widths \(h_\ell = 2^{-\ell}h_0\) for some admissible \(h_0 > 0\).
+    Then there exist constants \(C_\alpha, C_\beta > 0\) such that for all \(\ell \in \N \)
+    \begin{equation}
+        \abs{\E[Q_\ell - Q]} \leq C_\alpha h_\ell^2
+    \end{equation}
+    and
+    \begin{equation}
+        \Var(\Delta Q_\ell) \leq C_\beta h_\ell^4.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    To ensure that the expectations and variances are well-defined and finite we first observe the following:
+    Since \(Q\) has finite second moment and the discretization error is uniformly bounded by~\cref{prop:discrete-qoi-error}, \(Q_\ell\) also has finite second moment for every \(\ell \in \N_0\).
+
+    The bias bound follows immediately from the parameter-uniform bound in~\cref{prop:discrete-qoi-error}, i.e.
+    \begin{equation*}
+        \abs{\E[Q_\ell - Q]} \leq \E[\abs{Q_\ell - Q}] \leq C_\text{disc} h_\ell^2.
+    \end{equation*}
+
+    For the variance on level \(\ell \geq 1\) we can use the triangle inequality together with~\cref{prop:discrete-qoi-error} to get
+    \begin{equation*}
+        \abs{\Delta Q_\ell} \leq \abs{Q_\ell - Q} + \abs{Q_{\ell-1} - Q} \leq C_\text{disc}(h_\ell^2 + h_{\ell - 1}^2) = 5 C_\text{disc} h_\ell^2,
+    \end{equation*}
+    where the last equality follows from \(h_{\ell - 1} = 2h_\ell \). It then follows that
+    \begin{equation*}
+        \Var(\Delta Q_\ell) \leq \E[(\Delta Q_\ell)^2] \leq 25 C^2_\text{disc} h_\ell^4.
+    \end{equation*}
+    This proves the result with \(C_\alpha := C_\text{disc}\) and \(C_\beta := 25 C^2_\text{disc}\).
+\end{proof}

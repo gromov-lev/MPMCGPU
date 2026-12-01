@@ -1,0 +1,19 @@
+\section{Conclusion}
+In this work, we have investigated the effect of using lower precisions in MLMC for a one-dimensional elliptic PDE model problem discretized by a finite difference method.
+For this purpose, we have implemented a pipeline for batched QoI evaluation on a GPU, with linear solves performed in FP32 or FP64.
+
+Our accuracy results show that FP32 and FP64 exhibit similar bias magnitudes and level correction variances on coarser levels.
+On finer levels, computational errors in FP32 increasingly impair both quantities.
+These findings suggest that FP32 can be used on coarser levels without significantly impacting the sampling requirements of the MLMC estimator.
+
+Based on benchmarking results, we have found that in our implementation, FP32 provides little or no speedup over FP64 in terms of execution time for small workloads.
+With sufficiently large batches, FP32 yields substantial speedups, reaching a maximum of \(6\times \) in our experiments.
+These findings are particularly promising for MLMC, since coarser levels, where FP32 does not cause a significant deterioration in accuracy, typically have large sampling requirements.
+
+The results obtained in this work are specific to the investigated model problem, software implementation and GPU hardware.
+They cannot necessarily be generalized to other settings. Future investigations may consider a wider range of model problems and hardware architectures.
+
+The potential performance benefits have been established only for the sampling pipeline.
+The actual speedup of an entire mixed-precision MLMC implementation, which may include extensions that are relevant in practice such as adaptive sample allocation and precision selection, remains to be investigated.
+Apart from FP64 and FP32, other hardware-supported precisions such as FP16 may be examined in future work.
+The development of a complete mixed-precision MLMC implementation presents a promising avenue for further research based on our preliminary findings.

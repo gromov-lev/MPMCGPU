@@ -1,0 +1,25 @@
+% LTeX: language=de-DE
+\clearpage
+\section*{Zusammenfassung}
+Diese Arbeit untersucht, wie sich die Verwendung von Gleitkommaarithmetik in niedrigen Präzisionen auf GPU-Hardware auf die Genauigkeit und Leistung der Multilevel-Monte-Carlo-Methode (MLMC) auswirkt.
+Numerische Experimente und Leistungstests wurden für eine eindimensionale elliptische partielle Differentialgleichung (PDGL) mit zufälligen Daten, diskretisiert durch eine Finite-Differenzen-Methode (FDM), durchgeführt.
+Hierzu wurde eine Pipeline zur batchweisen Generierung von Stichproben der Zielgröße für Nvidia GPUs implementiert.
+Berechnungen mit gemischten Präzisionen kommen bei der Lösung der linearen Gleichungssysteme, welche durch die FDM entstehen, durch die Verwendung von FP32 und FP64 zum Einsatz.
+
+Experimentelle Ergebnisse zeigen, dass der Betrag der Verzerrung und die Varianz der Levelkorrektur sich auf den groben Levels für FP32 und FP64 in etwa gleich verhalten, während feinere Levels eine Erhöhung beider Quantitäten in FP32 aufweisen.
+Für einen Batch ausreichender Größe erzielte die GPU Pipeline durch Verwendung von FP32 eine bis zu 6-fache Beschleunigung bezüglich der Laufzeit im Vergleich zu FP64.
+Diese Resultate suggerieren eine Möglichkeit zur Beschleunigung von MLMC durch Berechnungen in gemischten Präzisionen, da typischerweise viele Stichproben auf gröberen Levels benötigt werden.
+
+% LTeX: language=en-US
+\clearpage
+\section*{Abstract}
+This thesis investigates how the usage of low precision floating-point arithmetic on GPU hardware affects accuracy and performance of the multilevel Monte Carlo method (MLMC).
+Numerical experiments and performance benchmarks are conducted for a one-dimensional elliptic partial differential equation (PDE) with random data, discretized by a finite difference method (FDM).
+For this purpose, a custom pipeline implementing batched quantity of interest (QoI) sampling has been developed for Nvidia GPUs.
+Mixed-precision computations are included by solving the linear systems arising from the FDM in FP32 or FP64.
+
+Experimental results show that FP32 preserves approximately the same MLMC bias magnitudes and level correction variances as FP64 on coarser levels, while finer levels exhibit a significant increase for both quantities.
+For sufficiently large batches, the GPU sampling pipeline achieves speedups of up to \(6\times \) in terms of execution time by using FP32 over FP64.
+These findings suggest potential for accelerating MLMC through mixed-precision computations, since coarse levels typically require many samples.
+
+\clearpage

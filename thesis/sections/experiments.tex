@@ -1,0 +1,112 @@
+\section{Experiments}
+
+\subsection{Problem Data}
+All functions \(u, \kappa, f\) are chosen as polynomials in \(x\) and \(\theta \), thus satisfying our smoothness assumptions.
+We manufacture a solution as a quadratic polynomial
+\begin{equation}
+    u(x; \theta) = \frac{\theta}{2}(1 - x^2)
+\end{equation}
+on \(D = [-1, 1]\), which satisfies the homogeneous Dirichlet boundary conditions \(u(-1; \theta) = u(1; \theta) = 0\) and produces a linear QoI
+\begin{equation}
+    Q(\theta) = \frac{1}{2}\int_{-1}^{1} u(x; \theta) \diff{x} = \frac{\theta}{3}.
+\end{equation}
+Since the solution derivative \(u'(x) = -\theta x\) is linear in \(x\), we choose the coefficient as a quadratic polynomial
+\begin{equation}
+    \kappa(x; \theta) = 1 + \theta x^2,
+\end{equation}
+so that the flux \(q = \kappa u'\) is cubic and thus produces a genuine second order error in our finite difference method.
+The source term is then determined by the differential equation \(f = -(\kappa u')'\) giving
+\begin{equation}
+    f(x; \theta) = \theta \parens{1 + 3 \theta x^2}.
+\end{equation}
+Finally, to ensure the uniform positive lower bound on \(\kappa \), we choose \(\Theta \sim \U([1, 2])\) giving \(\kappa \in [1, 3]\) and
+\begin{equation}
+    \E[Q(\Theta)] = \frac{\E[\Theta]}{3} = \frac{1}{2}.
+\end{equation}
+
+The CUDA C++ implementation of the coefficient and source term functions is provided in \cref{lst:coefficient-source-implementation}.
+
+\begin{listing}
+    \begin{minted}{cuda}
+struct QuadraticPoisson {
+    static __device__ __forceinline__
+    double coefficient(double x, double theta) {
+        return 1.0 + theta * x * x;
+    }
+
+    static __device__ __forceinline__
+    double source(double x, double theta) {
+        return theta * (1.0 + 3.0 * theta * x * x);
+    }
+};
+\end{minted}
+    \caption{CUDA C++ implementation of the coefficient and source term functions.}
+    \label{lst:coefficient-source-implementation}
+\end{listing}
+
+\subsection{Accuracy}\label{subsec:accuracy}
+The accuracy of the MLMC estimator in terms of the RMSE is determined by the bias magnitude \(\abs{\E[Q_\ell - Q]}\) on the finest level and the level correction variances \(\Var(\Delta Q_\ell)\) of the level hierarchy scaled by the number of samples assigned to each level.
+These quantities depend on the solver precision used to compute the QoI, the choice of which we wish to motivate now.
+
+To obtain a consistent level hierarchy (in the sense that the telescopic sum identity from~\cref{eq:telescopic-sum} holds), exactly one solver precision is assigned to each level.
+Since the discretization error is expected to shrink with increasing level, a straightforward approach is to use FP32 on the coarser levels, where the computational error is negligible relative to the discretization error, before switching to FP64 at some appropriately chosen threshold level.
+Note that computing the correction on the level where the precision switches from FP32 to FP64 involves both precisions; FP64 on the fine grid and FP32 on the coarse grid.
+
+A quantitative analysis of the discussed MLMC accuracy metrics is presented in \cref{fig:mlmc-bias-variance}.
+The level hierarchy was constructed based on a factor two geometric refinement of the mesh width, with the coarsest level using a grid consisting of three interior points resulting in a mesh width of 0.5.
+
+The data was obtained by independently drawing \(10^4\) samples of the random parameter on each level.
+Within a level, the same set of parameters was used to evaluate the QoI on the fine and coarse grid, using both FP32 and FP64 as the solver precision, to form the coupled fine-coarse level corrections and their unbiased sample variance.
+The bias magnitude was computed from the absolute value of the samplewise error mean relative to the analytical QoI.
+
+The level hierarchy obtained by using FP64 as the solver precision exhibits the expected second-order bias decay and fourth-order variance decay throughout the investigated levels.
+FP32 behaves similarly on the coarser levels, but deviates noticeably at level 7 for the bias magnitude and at level 6 for the level correction variance, increasing thereafter.
+The variance of the level corrections computed by using FP64 on the fine grid and FP32 on the coarse grid shows a similar behavior as FP32, deviating at level 6 and increasing afterward while remaining at around one order of magnitude below the FP32 variance.
+
+Recall that the bias contribution to the MSE of the MLMC estimator depends only on the bias magnitude of the finest level, provided that the hierarchy is coupled consistently, as is the case here.
+Consequently, FP64 must be used on the finest level if the prescribed bias tolerance is smaller than the minimum observed FP32 bias magnitude among the investigated levels.
+Note that this does not in itself restrict the choice of precision for the coarser levels.
+
+For that we must consider the level correction variances which determine the number of samples required to bring the variance contribution of an individual level below a prescribed threshold.
+We can expect sampling requirements under a fixed variance tolerance for an individual level to be similar when FP32 and FP64 yield approximately equal correction variances.
+One must also consider that the level where the precision is switched uses both precisions to evaluate the correction which may increase the variance.
+In general, it can be beneficial to choose a lower precision despite an increase in variance if the computational cost savings outweigh the additional sampling cost.
+
+Overall, the results imply that using FP32 on levels 0 to 5 may be favorable, provided that the computational cost is smaller compared to FP64.
+Switching to FP64 at level 6 would incur only a small increase in the correction variance compared to a pure FP64 hierarchy.
+Ultimately, the exact gains or losses resulting from this strategy are determined by the computational costs, which we examine in the next section.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{mlmc_bias_variance_mixed.pdf}
+    \caption{MLMC level bias magnitude (top) and level correction variance (bottom) estimated from \(N = 10^4\) QoI samples per level on the fine and coarse grid using FP32 or FP64 linear solves. The legend of the variance plot shows the precisions used on the fine and coarse grid when computing the level correction. Dashed lines indicate the theoretical decay rates.}
+    \label{fig:mlmc-bias-variance}
+\end{figure}
+
+
+\subsection{Benchmark}
+In this subsection, we investigate GPU execution time for the computation of QoI samples, including separate timings for individual stages, i.e.~system assembly, solution and reduction.
+Preparatory operations, which include generation of the random parameters, allocation of memory for the linear system and QoI output, and initialization of the linear solver and required kernels, are excluded from the timed region.
+Elapsed time is measured using CUDA events.
+The total execution time is obtained by summing the individual stage timings.
+For each problem size, 100 timed repetitions are performed, preceded by 20 warm-up runs to ensure stable timings.
+The speedup is computed as the ratio of the mean execution times of FP64 and FP32.
+
+\Cref{fig:benchmark-speedup-total} shows speedup data collected on an Nvidia GeForce RTX4080 GPU for different combinations of linear system dimensions, corresponding to the MLMC levels, and number of linear systems in a batch, i.e.~the number of samples that are processed in a single batch.
+Configurations where the total problem size, i.e.~the product of system dimension and batch size, exceeds \(2^{26}\) were not timed and appear grayed out in the figure.
+
+We observe that for smaller problem sizes, FP32 provides little or no benefit in terms of execution time, with a minimum observed speedup of \(0.94\times \).
+With increasing batch size, substantial speedups emerge, reaching a maximum of \(6\times \).
+For larger system dimensions, smaller batches are generally sufficient to obtain a noticeable speedup.
+Overall, the results suggest that the performance benefit of reducing precision depends strongly on the workload size.
+
+The findings are particularly relevant to MLMC, since coarser levels typically require more samples because of their larger variance.
+Assuming sufficiently large sampling requirements, batching would allow us to exploit the observed performance benefits of FP32 on the coarser levels.
+This aligns with the insights from \cref{subsec:accuracy} which suggest the suitability of FP32 precisely on those coarser levels.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{benchmark_speedup_total_levels.pdf}
+    \caption{Total QoI computation speedup of FP32 over FP64 based on mean execution time of \(N = 100\) repeated measurements on an Nvidia GeForce RTX4080 GPU.}
+    \label{fig:benchmark-speedup-total}
+\end{figure}

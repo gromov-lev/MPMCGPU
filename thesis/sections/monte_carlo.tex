@@ -1,0 +1,236 @@
+\section{Monte Carlo Estimation}
+
+\subsection{Elementary Estimators}
+
+\begin{definition}[Sample mean]
+    Let \(X \colon \Omega \to \R \) be a random variable. For \(N \in \N \), we define the \(N\)-sample mean \(\overline{X}_N \colon \Omega^N \to \R \) as
+    \begin{equation}
+        \overline{X}_N(\vect{\omega}) := \frac{1}{N} \sum_{i=1}^N X^{(i)}(\omega_i), \qquad \vect{\omega} \in \Omega^N,
+    \end{equation}
+    where \(X^{(i)} \colon \Omega \to \R \) are independent identically distributed (i.i.d) copies of \(X\).
+\end{definition}
+
+\begin{definition}[Estimators and accuracy]
+    Let \(\hat{\theta} : \Omega \to \R \) be a random variable with \(\E[\hat{\theta}^2] < \infty \).
+    Let \(\theta \in \R \) denote an unknown deterministic quantity which we wish to estimate with the estimator \(\hat{\theta}\).
+    To quantify the estimator's accuracy we define the mean squared error (MSE) of an estimator as
+    \begin{equation}
+        \MSE(\hat{\theta}; \theta) := \E\brackets*{\parens{\theta - \hat{\theta}}^2},
+    \end{equation}
+    and the root mean squared error (RMSE) as
+    \begin{equation}
+        \RMSE(\hat{\theta}; \theta) := \sqrt{\MSE(\hat{\theta}; \theta)}.
+    \end{equation}
+    Another useful notion is whether the estimator generally overshoots or undershoots the target, the estimator's bias, which we define as
+    \begin{equation}
+        \Bias(\hat{\theta}; \theta) := \E\brackets{\hat{\theta}} - \theta.
+    \end{equation}
+    An estimator is called unbiased, if its bias is zero.
+\end{definition}
+
+The RMSE will be our main metric when evaluating the accuracy of an estimator because it measures the error of the estimate in the same units as the unknown quantity.
+The MSE squares the error, but has practical mathematical properties as we will see now.
+
+\begin{proposition}[Bias-variance decomposition]\label{prop:bias-variance-decomposition}
+    Let \(\hat{\theta} : \Omega \to \R \) be a random variable with \(\E\brackets{\hat{\theta}^2} < \infty \).
+    For \(\theta \in \R \) it holds that
+    \begin{equation}
+        \MSE(\hat{\theta}; \theta) = \Var(\hat{\theta}) + \Bias\parens{\hat{\theta}; \theta}^2.
+    \end{equation}
+\end{proposition}
+
+\begin{proof}
+    See for example~\cite[Proposition~8.2.5]{mavrakakisProbabilityStatisticalInference2021}.
+\end{proof}
+
+Thus, to ensure that the RMSE is below some given tolerance \(\varepsilon > 0\), we must control the variance and bias.
+Let us examine what these terms look like for the sample mean estimator.
+\begin{proposition}[Sample mean estimator accuracy]\label{prop:sample-mean-mse}
+    Let \(X \colon \Omega \to \R \) be a random variable with \(\E[X^2] < \infty \).
+    Then the sample mean \(\overline{X}_N\) is an unbiased estimator of \(\E[X]\), i.e.
+    \begin{equation}
+        \E[\overline{X}_N] = \E[X],
+    \end{equation}
+    with variance
+    \begin{equation}
+        \Var(\overline{X}_N) = \frac{\Var(X)}{N}.
+    \end{equation}
+    Consequently, the MSE is given by
+    \begin{equation}
+        \MSE(\overline{X}_N; \E[X]) = \frac{\Var(X)}{N}.
+    \end{equation}
+\end{proposition}
+
+\begin{proof}
+    For the mean and variance see for example~\cite[Proposition~7.1.2]{mavrakakisProbabilityStatisticalInference2021}. The MSE identity follows from~\cref{prop:bias-variance-decomposition}.
+\end{proof}
+
+If the variance is known, then \cref{prop:sample-mean-mse} can be used to determine the required number of samples to achieve an RMSE of at most \(\varepsilon > 0\) by choosing
+\begin{equation}
+    N = \max\braces*{1, \ceil*{\frac{\Var(X)}{\varepsilon^2}}}.
+\end{equation}
+
+In practice, \(\Var(X)\) is usually unknown, so we will need some computable estimate of the variance to determine an approximate \(N\).
+
+\begin{definition}[Sample variance]
+    Let \(X \colon \Omega \to \R \) be a random variable.
+    For \(N \geq 2\), we define the sample variance of \(X\) as
+    \begin{equation}
+        S^2_N(X) := \frac{1}{N - 1} \sum_{i=1}^N (X^{(i)} - \overline{X}_N)^2.
+    \end{equation}
+    Note that \(\overline{X}_N\) uses the same random variables \(X^{(i)}\) that appear in the sum.
+\end{definition}
+
+Let us see how well the sample variance estimates the actual variance.
+
+\begin{proposition}[Sample variance estimator accuracy]\label{prop:sample-variance-mse}
+    Let \(X \colon \Omega \to \R \) be a random variable with \(\E[X^2] < \infty \).
+    Then for \(N \geq 2\), the sample variance \(S^2_N(X)\) is an unbiased estimator of \(\Var(X)\), i.e.
+    \begin{equation}
+        \E[S_N^2(X)] = \Var(X).
+    \end{equation}
+    If in addition \(\E[X^4] < \infty \), then the MSE exhibits the following asymptotic behavior with respect to the number of samples:
+    \begin{equation}
+        \MSE(S^2_N(X); \Var(X)) = O(N^{-1}), \qquad \text{as \(N \to \infty \)}.
+    \end{equation}
+\end{proposition}
+
+\begin{proof}
+    See for example~\cite[Proposition 7.2.5]{mavrakakisProbabilityStatisticalInference2021} for the mean and variance of the sample variance, from which the MSE property follows using~\cref{prop:bias-variance-decomposition}.
+\end{proof}
+
+\subsection{Monte Carlo Estimator}
+
+In practice, we usually cannot sample directly from the random variable \(Q \colon \Omega \to \R \) whose expected value we want to estimate. Instead, we have a sequence of approximations \(Q_\ell \colon \Omega \to \R \) which converges to \(Q\) in mean, i.e.
+\begin{equation*}
+    \E[\abs{Q - Q_\ell}] \to 0, \qquad \ell \to \infty.
+\end{equation*}
+
+A straightforward approach to estimate the mean of \(Q\) is then to simply choose \(L \in \N \) as large as feasible and compute the sample average \(\overline{(Q_L)}_N\) of \(Q_L\) for a sufficiently large number of samples \(N\).
+\begin{definition}[Monte Carlo estimator]
+    Let \(Q \colon \Omega \to \R \) be a random variable and \(Q_\ell \colon \Omega \to \R \) denote a sequence of approximations of \(Q\).
+    For \(N \in \N \) and \(L \in \N_0\), we define the Monte Carlo estimator of \(Q\) as
+    \begin{equation}
+        \hat{Q}_{N, L} := \overline{(Q_L)}_N = \frac{1}{N} \sum_{i=1}^N Q^{(i)}_L.
+    \end{equation}
+\end{definition}
+
+We will now examine the accuracy of the MC estimator.
+
+\begin{proposition}[MC estimator accuracy]
+    Let \(Q, Q_\ell \colon \Omega \to \R \) be random variables with \(\E[\abs{Q}] < \infty \) and \(\E[Q_\ell^2] < \infty \) for all \(\ell \in \N_0 \).
+    Then the MSE of the MC estimator \(\hat{Q}_{N, L}\) is given by
+    \begin{equation}
+        \MSE(\hat{Q}_{N, L}; \E[Q]) =  \frac{\Var(Q_L)}{N} + \parens*{\E[Q_L - Q]}^2,
+    \end{equation}
+    for all \(N \in \N \) and \(L \in \N_0\).
+\end{proposition}
+
+\begin{proof}
+    Follows immediately from \cref{prop:sample-mean-mse} and \cref{prop:bias-variance-decomposition}.
+\end{proof}
+
+The MC estimator only uses samples of \(Q_L\) at a predetermined finest level \(L\).
+Note that in practice, the cost of generating a sample usually increases with the level.
+The next section describes an approach to decrease the total cost by sampling from multiple levels.
+
+\subsection{Multilevel Monte Carlo Estimator}
+The central idea behind multilevel Monte Carlo (MLMC) is to express the finest level expectation in terms of the differences of adjacent levels, i.e.
+\begin{equation}\label{eq:telescopic-sum}
+    \E[Q_L] = \E[Q_0] + \sum_{\ell=1}^L \E[Q_\ell - Q_{\ell - 1}].
+\end{equation}
+The level corrections
+\begin{equation}
+    \Delta Q_\ell := Q_\ell - Q_{\ell - 1}
+\end{equation}
+are expected to have reduced variance, since the fine and coarse level are coupled via the same random input.
+In this way, fewer samples will be required on the computationally expensive finest level.
+
+\begin{definition}[MLMC estimator]
+    Let \(Q, Q_\ell \colon \Omega \to \R \) be random variables with \(\E[\abs{Q}] < \infty \) and \(\E[Q_\ell^2] < \infty \) for all \(\ell \in \N_0 \).
+    For \(\ell \in \N_0\), we define the level correction
+    \begin{equation}
+        \Delta Q_\ell := Q_\ell - Q_{\ell-1},
+    \end{equation}
+    with \(Q_{-1} := 0\). For \(L \in \N_0 \) and \(\vect{N} \in \N^{L+1}\) the MLMC estimator is defined as
+    % TODO: Current notation suggests coupling between corrections on different levels.
+    \begin{equation}
+        \hat{Q}_{\vect{N}, L} := \sum_{\ell=0}^L \widehat{\Delta Q}_{N_\ell, \ell} = \sum_{\ell=0}^L \frac{1}{N_\ell} \brackets*{\sum_{i=1}^{N_\ell} \parens{Q_\ell^{(i)} - Q_{\ell - 1}^{(i)}}}.
+    \end{equation}
+    Note that the level correction samples \(Q_\ell^{(i)} - Q_{\ell - 1}^{(i)}\) are independent both within and across levels.
+\end{definition}
+
+\begin{proposition}[MLMC estimator accuracy]
+    Let \(Q, Q_\ell \colon \Omega \to \R \) be random variables with \(\E[\abs{Q}] < \infty \) and \(\E[Q_\ell^2] < \infty \) for all \(\ell \in \N_0 \).
+    Then the MSE of the MLMC estimator \(\hat{Q}_{\vect{N}, L}\) is given by
+    \begin{equation}
+        \MSE(\hat{Q}_{\vect{N}, L}; \E[Q]) = \sum_{\ell=0}^L \frac{\Var(\Delta Q_\ell)}{N_\ell} + \parens*{\E\brackets{Q_L - Q}}^2,
+    \end{equation}
+    for all \(L \in \N_0\) and \(\vect{N} \in \N^{L+1} \).
+\end{proposition}
+
+\begin{proof}
+    From~\cref{eq:telescopic-sum} and~\cref{prop:sample-mean-mse} we have that
+    \begin{equation*}
+        \E[\hat{Q}_{\vect{N}, L}] = \E[Q_L].
+    \end{equation*}
+    Independence of the level corrections together with~\cref{prop:sample-mean-mse} gives
+    \begin{equation*}
+        \Var(\hat{Q}_{\vect{N}, L}) = \sum_{\ell=0}^L \frac{\Var(\Delta Q_\ell)}{N_\ell}.
+    \end{equation*}
+    The MSE identity then follows from~\cref{prop:bias-variance-decomposition}.
+\end{proof}
+
+One question that arises is how the samples should be distributed across levels to bring the total variance below a threshold.
+
+\begin{proposition}[Optimal sample allocation]
+    Let \(C_\ell > 0\) denote the cost of generating one sample of \(\Delta Q_\ell \). Let \(\varepsilon > 0\) and \(L \in \N \) with \(\Var(\Delta Q_\ell) > 0\). Treating \(N_\ell \) as positive real variables makes the choice
+    \begin{equation}
+        N_\ell^* = \varepsilon^{-1} \sqrt{\frac{\Var(\Delta Q_\ell)}{C_\ell}} \sum_{k=0}^L \sqrt{\Var(\Delta Q_k) C_k}
+    \end{equation}
+    minimize the total cost
+    \begin{equation}
+        C_\text{total} := \sum_{\ell=0}^L C_\ell N_\ell
+    \end{equation}
+    under the constraint
+    \begin{equation}
+        \Var(\hat{Q}_{\vect{N}, L}) \leq \varepsilon.
+    \end{equation}
+    Taking \(N_\ell = \ceil{N_\ell^*}\) gives a feasible integer solution.
+\end{proposition}
+
+\begin{proof}
+    See~\cite[Section 1.3]{gilesMultilevelMonteCarlo2015}.
+\end{proof}
+
+\subsection{Inexact Multilevel Monte Carlo}
+In practice, samples of \(Q_\ell \) are generated by a computer algorithm and are therefore susceptible to computational errors.
+We will denote the actually computed QoI as \(\tilde{Q}_\ell \) and examine the accuracy of the resulting MLMC estimator as before using the bias-variance decomposition of the MSE.
+
+By writing
+\begin{equation}
+    e_\ell := \tilde{Q}_\ell - Q_\ell
+\end{equation}
+for the computational error we can express the computed level correction as
+\begin{equation}
+    \Delta \tilde{Q}_\ell = \tilde{Q}_\ell - \tilde{Q}_{\ell - 1} = \Delta Q_\ell + e_\ell - e_{\ell - 1},
+\end{equation}
+with \(\tilde{Q}_{-1} := 0\) and consequently \(e_{-1} = 0\).
+The bias can then be split into contributions from the discretization and computational error via
+\begin{equation}
+    \E[\tilde{Q}_L - Q] = \E[Q_L - Q] + \E[e_L]
+\end{equation}
+with corresponding magnitude
+\begin{equation}
+    \abs{\E[\tilde{Q}_L - Q]} \leq \abs{\E[Q_L - Q]} + \abs{\E[e_L]}
+\end{equation}
+by the triangle inequality.
+Assuming that the computed QoIs have finite second moments, we have a similar result for the variance:
+\begin{equation}
+    \sqrt{\Var(\Delta \tilde{Q}_\ell)} \leq \sqrt{\Var(\Delta Q_\ell)} + \sqrt{\Var(e_\ell - e_{\ell - 1})}
+\end{equation}
+via the triangle inequality in \(L^2\).
+
+The implication for the inexact MLMC estimator is that only the finest level computational bias affects the estimator's bias, while computational errors on adjacent levels influence the level correction variance.
+Computational accuracies may therefore be chosen according to the discretization accuracy, potentially allowing lower precision on coarser levels in particular, where discretization error is large.
+See \textcite{martinekExploitingInexactComputations2026} for a more detailed analysis, including adaptive accuracy-selection strategies.

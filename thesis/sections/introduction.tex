@@ -1,0 +1,23 @@
+\section{Introduction}
+Single-precision (FP32) and double-precision (FP64) floating-point arithmetic have traditionally been widely used in scientific computing.
+Lower precision formats such as half-precision (FP16), which use fewer bits to represent a number, are less accurate, but can enable computational cost savings in terms of reduced memory consumption and traffic, higher arithmetic throughput and decreased energy consumption.
+
+In recent years, a surge in demand for compute power in machine learning applications has driven hardware manufacturers to increasingly emphasize lower-precision arithmetic.
+\textcite{kashiMixedprecisionNumericsScientific2026} show that between 2016 and 2025, peak arithmetic throughput on NVIDIA data center GPUs has increased by more than \(100\times \) for FP16, while FP64 saw a comparatively modest improvement of only \(7.5 \times \).
+
+These hardware developments have motivated renewed interest in the usage of low-precision arithmetic across different domains of scientific computing.
+One particular application that has been studied in this context is multilevel Monte Carlo (MLMC)~\cite{gilesMultilevelMonteCarlo2015}, a statistical method used to estimate the mean of a random quantity of interest (QoI).
+The method employs a hierarchy of approximations with different levels of accuracy to reduce computational cost compared to standard Monte Carlo (MC).
+This provides an opportunity to use lower precisions on coarser levels without substantially compromising the overall estimator accuracy.
+
+\textcite{martinekExploitingInexactComputations2026} analyzed the effect of computational errors on MLMC estimator accuracy, developed an adaptive strategy for determining the required computational accuracy on each level and demonstrated computational benefits for elliptic partial differential equations (PDEs) with random coefficients in terms of floating point operations and simulated memory accesses.
+
+The potential of specialized hardware for accelerating MLMC has also been studied in previous works.
+\textcite{layImplementationMultilevelMonte2018} investigated GPU acceleration of MLMC in the context of stochastic differential equations.
+\textcite{omlandExploitingMixedPrecisionArithmetics2015} examined the benefits of using mixed-precision arithmetic in MLMC on field-programmable gate arrays (FPGAs) for financial applications.
+
+In this thesis, we investigate the potential benefits of mixed-precision computations for MLMC on GPUs.
+The model problem is a one-dimensional elliptic PDE with random data, which is discretized using a finite difference method.
+Samples of the QoI are computed by a batched GPU implementation, with linear systems arising from the finite difference method solved in FP32 or FP64.
+We evaluate the impact of reduced precision on MLMC bias and level correction variances. Computational benefits are analyzed by measuring the achievable speedup of FP32 over FP64 in terms of execution time for batched QoI evaluations on individual levels.
+We have not measured the overall performance impact on the entire MLMC algorithm in this work.

@@ -1,0 +1,19 @@
+chap:   chapter
+sec:    section
+subsec: subsection
+
+eq:     equation
+
+fig:    figure
+tab:    table
+
+thm:    theorem
+lem:    lemma
+prop:   proposition
+prob:   problem
+cor:    corollary
+def:    definition
+rem:    remark
+
+alg:    algorithm
+lst:    listing

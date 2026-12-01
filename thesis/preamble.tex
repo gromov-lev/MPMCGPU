@@ -1,0 +1,71 @@
+% Fonts
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% Paragraphs
+\usepackage[skip=0.5\baselineskip]{parskip}
+
+% Comments
+\usepackage{xcolor}
+\usepackage{todonotes}
+
+% Math
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+
+% Figures/Tables
+\usepackage{pdfpages}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\graphicspath{{figures/}}
+
+% Lists
+\usepackage{enumitem}
+
+% Source code
+\usepackage{xurl}
+\usepackage{minted}
+\setminted{
+    fontsize=\footnotesize,
+    breaklines,
+    breakanywhere=false,
+    breakafter={=},
+    breakaftersymbolpre={},
+    showspaces=true,
+    space=~,
+    linenos,
+    frame=lines,
+    framesep=2mm,
+    tabsize=4,
+    escapeinside=||
+}
+\usemintedstyle{friendly}
+
+% Bibliography
+\usepackage{csquotes}
+\usepackage[
+    backend=biber,
+    style=numeric-comp,
+    sorting=none,
+    doi=true,
+    url=true,
+    isbn=false,
+    maxcitenames=1
+]{biblatex}
+\addbibresource{references.bib}
+
+% Links
+\usepackage[hidelinks]{hyperref}
+\usepackage[
+    capitalise,
+    noabbrev
+]{cleveref}
+
+% Project specifc
+\input{config/macros}
+\input{config/theorems}

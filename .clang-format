@@ -1,0 +1,13 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+BreakBeforeBraces: Attach
+AllowShortIfStatementsOnASingleLine: false
+PointerAlignment: Left
+BreakBeforeReturnType: All
+
+AttributeMacros:
+  - __device__
+  - __host__
+  - __global__
+  - __forceinline__

@@ -1,0 +1,41 @@
+{
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.organizeImports.ruff": "explicit",
+            "source.fixAll": "explicit",
+        },
+    },
+    "python.analysis.typeCheckingMode": "strict",
+    "python.analysis.languageServerMode": "full",
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+
+    "notebook.formatOnSave.enabled": true,
+    "notebook.codeActionsOnSave": {
+        "notebook.source.fixAll": "explicit",
+        "notebook.source.organizeImports": "explicit"
+    },
+
+    "[cuda-cpp]": {
+        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+        "editor.formatOnSave": true
+    },
+    "[cpp]": {
+        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+        "editor.formatOnSave": true
+    },
+    "nsight.cuda.languageSupport.provider": "clangd",
+    "clangd.path": "${workspaceFolder}/.pixi/envs/dev/bin/clangd",
+
+    "[latex]": {
+        "editor.defaultFormatter": "James-Yu.latex-workshop",
+        "editor.formatOnSave": true,
+    },
+    "ltex.language": "en-US",
+    "latex-workshop.latex.outDir": "%DIR%/build",
+    "latex-workshop.latex.autoBuild.run": "onSave",
+    "latex-workshop.linting.chktex.enabled": true,
+    "latex-workshop.linting.run": "onSave",
+    "latex-workshop.formatting.latex": "latexindent",
+}

@@ -1,0 +1,16 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[codz]
+*$py.class
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# Latex
+thesis/build/*
+!thesis/build/thesis.pdf
+thesis/*.log
+
+# Data
+experiments/results

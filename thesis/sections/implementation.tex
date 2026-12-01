@@ -1,0 +1,130 @@
+\section{Implementation}
+The source code developed for this work is available at \url{https://github.com/gromov-lev/MPMCGPU}.
+
+The MLMC algorithm requires estimates of the mean and variance of the level corrections \(\Delta Q_\ell \) based on independent samples.
+We will assume that for \(\ell > 0\), samples of \( \Delta Q_\ell = Q_{\ell} - Q_{\ell - 1}\) are obtained by computing the difference of samples drawn from \(Q_\ell \) and \(Q_{\ell - 1}\) with the same random input.
+Note that it is often possible (and even advantageous) to sample from \(\Delta Q_\ell \) directly by exploiting the specific structure of the problem, which won't be considered here.
+Thus, the main objective of our model problem implementation is to generate many independent samples of \(Q_\ell \).
+
+The computation of a sample of \(Q_\ell \) can be split into multiple steps:
+\begin{enumerate}
+    \item Draw the input parameter \(\vect{\theta}\) from a fixed probability distribution.
+    \item Assemble the necessary data to define the finite difference method.
+          In particular, this will require evaluating the parameter-dependent coefficient \(\kappa(\cdot; \vect{\theta}) \) and source term \(f(\cdot; \vect{\theta})\) at grid-dependent spatial coordinates \(\vect{x}\).
+    \item Solve the linear system \(A^h \vect{u}^h = \vect{f}^h\) derived from the finite difference method.
+    \item Reduce the multidimensional solution \(\vect{u}^h\) to a scalar QoI by applying the functional \(\G^h\).
+\end{enumerate}
+For our model problem the most complex and computationally expensive step is solving the linear system, and we will therefore build the implementation around the linear solver.
+
+\subsection{Linear Solver}
+There are two main approaches for solving a linear system numerically:
+\begin{itemize}
+    \item Direct methods factorize the matrix into a form where the solution can be obtained easily.
+    \item Iterative methods construct a sequence of approximations that convergences to the solution.
+\end{itemize}
+
+Direct methods are more predictable than iterative methods, since the number of iterations required to achieve a sufficiently accurate solution is highly dependent on the problem data.
+The main drawback is that, in general, the factorization of a sparse matrix need not be sparse; computing and storing the factors can become prohibitively expensive for large matrices.
+Tridiagonal matrices, as produced by our finite difference method, permit a sparse factorization, and we therefore use a direct method.
+
+A classical method for solving a tridiagonal system is the Thomas algorithm, which performs Gaussian elimination to transform the matrix into upper triangular form by eliminating the subdiagonal entries.
+The solution may then be obtained via back substitution.
+Gaussian elimination generally requires pivoting to be numerically stable.
+For SPD matrices, as is the case here, backward stability is guaranteed even without pivoting~\cite{highamAccuracyStabilityNumerical2002}.
+
+The algorithmic complexity in terms of the number of arithmetic operations is linear in the number of unknowns.
+Note however, that the operations are serial, since the subdiagonal entries must be eliminated from top to bottom one after another.
+The same applies to back substitution where the solution components are computed sequentially by solving the equations from bottom to top.
+
+% TODO: This describes intra-system parallelism for the fine levels, need to also consider inter-level parallelism with interleaved batches on the coarse levels.
+To leverage massive parallelism provided by GPU accelerator hardware, parallel alternatives to the Thomas algorithm have been developed which trade additional arithmetic operations in favor of increased concurrency.
+Among them, cyclic reduction (CR)~\cite{hockneyFastDirectSolution1965} simultaneously processes all even-numbered equations in each step to produce a system of half the size until only two unknowns are left. The solution is then recovered by the same number of parallel backward substitutions.
+A modification of CR called parallel cyclic reduction (PCR)~\cite{hockneyPARALLELCOMPUTERSArchitecture1981} instead processes all equations in each step to produce two systems of half the size. The resulting systems collectively contain all the original unknowns, eliminating the need for a backward substitution phase.
+Both methods have a logarithmic parallel time complexity in a hardware environment where the number of processors is linear with respect to the number of unknowns. In practice, a combination of both approaches can often achieve better performance, by first shrinking large systems using CR and then solving the smaller systems with PCR~\cite{zhangFastTridiagonalSolvers2010}.
+
+An implementation of a hybrid CR and PCR solver for Nvidia GPU's is provided by Nvidia's \subroutine{cuSPARSE} library~\cite{nvidiacorporationCuSPARSEDocumentation}.
+In particular, our implementation uses the functions \subroutine{cusparseSgtsv2StridedBatch} and \subroutine{cusparseDgtsv2StridedBatch} to solve a batch of tridiagonal systems in respectively FP32 and FP64 precision.
+Python bindings are provided by Nvidia's \subroutine{nvmath-python} library~\cite{nvidiacorporationNvmathpythonDocumentationVersion}.
+
+\subsection{Linear System Assembly}
+The assembly of the batched tridiagonal linear systems for a given set of parameter samples and discretization grid is performed by the CUDA kernel presented in \cref{lst:assembly-implementation}.
+One thread is assigned to each row of each system in the batch, with the corresponding row and system index being determined from the global thread index.
+Each thread computes its assigned system entries independently in the following way:
+First, the system and row index are used to retrieve the system's parameter from global memory and to compute the interior grid point and adjacent half-grid points associated with the assigned row.
+The diagonal and offdiagonal entries of the matrix can then be obtained by evaluating the coefficient function at the adjacent half-grid points and computing the entries according to the stencil.
+Unused off-diagonal entries in the first and last rows are set to zero.
+The RHS is computed from an evaluation of the source term function at the interior grid point scaled by the squared mesh width to avoid a division in the computation of the matrix entries.
+Note that this approach produces the finite difference linear system from \cref{eq:fd-linear-system} scaled by the squared mesh width, which is mathematically equivalent to the original formulation.
+
+Regarding memory layout, the three matrix diagonals and the right-hand side are each stored separately as an array in global memory, with the total number of elements given by the product of the system dimension and the batch size.
+Note that storing both offdiagonals is redundant due to the symmetry of the matrix, but necessary here to match the interface of the linear solver.
+Entries belonging to a single system are stored contiguously, satisfying the strided-batch format expected by the linear solver.
+Thread assignment follows the same ordering, so that consecutive threads write to consecutive memory locations within each array, facilitating coalesced memory accesses.
+
+Variants of the kernel are generated at compile time using template parameters.
+The \texttt{Model} parameter is used to specify the coefficient and source term functions independently of the assembly kernel while still allowing the compiler to perform optimizations, such as inlining of the function calls.
+The floating point precision used to store the linear system entries is determined by the template parameter \texttt{T}.
+Importantly, the input samples and all intermediate floating-point computations, such as the evaluation of the coefficient and source term functions, always use FP64.
+Results are only converted to the precision given by \texttt{T} upon writing to global memory.
+The intent behind this design is to isolate the source of inaccuracy stemming from the usage of lower precisions.
+Using lowered precisions only for the linear system storage and linear solve fulfills this goal while still allowing significant computational cost savings, since the linear system and its solution is expected to be the most expensive part of the sampling pipeline, both in terms of memory consumption and arithmetic computations.
+
+\begin{listing}
+    \begin{minted}{cuda}
+template <typename T, typename Model>
+__global__
+void parametric_poisson_1d(
+    const double* samples, int batch_size, int system_size,
+    double left_boundary, double mesh_width,
+    T* lower, T* diagonal, T* upper, T* rhs) {
+    const long long num_entries = |\hfil\break|static_cast<long long>(batch_size) * system_size;
+
+    const long long i =|\hfil\break|static_cast<long long>(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (i >= num_entries)
+        return;
+
+    const int idx_sample = static_cast<int>(i / system_size);
+    const int idx_row =|\hfil\break|static_cast<int>(i - static_cast<long long>(idx_sample) * system_size);
+
+    const double parameter = samples[idx_sample];
+
+    const double x_left = left_boundary + (idx_row + 0.5) * mesh_width;
+    const double x_middle = left_boundary + (idx_row + 1.0) * mesh_width;
+    const double x_right = left_boundary + (idx_row + 1.5) * mesh_width;
+
+    const double k_left = Model::coefficient(x_left, parameter);
+    const double k_right = Model::coefficient(x_right, parameter);
+
+    diagonal[i] = k_left + k_right;
+    lower[i] = (idx_row == 0) ? 0.0 : -k_left;
+    upper[i] = (idx_row == system_size - 1) ? 0.0 : -k_right;
+
+    rhs[i] = (mesh_width * mesh_width) * Model::source(x_middle, parameter);
+}
+\end{minted}
+    \caption{CUDA C++ implementation of the linear system assembly based on the finite difference stencil.}
+    \label{lst:assembly-implementation}
+\end{listing}
+
+\subsection{Reduction}
+Recall that under homogeneous Dirichlet boundary conditions, the trapezoidal rule approximation of the domain average on a uniform grid simplifies to the sum of the function values at the interior grid points divided by the number of interior grid points plus one.
+This scaled sum operation is implemented as a single CUDA kernel generated by CuPy's \texttt{ReductionKernel} mechanism (see \cref{lst:reduction-implementation}).
+The accumulation, scaling and result storage all use FP64. Entries of the input array are converted to FP64 within the kernel, regardless of their original precision.
+Multiple solution vectors may be processed in one batch, with reductions performed independently for each solution vector in the batch.
+
+\begin{listing}
+    \begin{minted}{python}
+cp.ReductionKernel(
+        "T x, float64 scale",
+        "float64 y",
+        "(double)x",
+        "a + b",
+        "y = a * scale",
+        "0",
+        "scaled_sum",
+        reduce_type="double",
+    )
+\end{minted}
+    \caption{Implementation of the scaled sum kernel with CuPy.}
+    \label{lst:reduction-implementation}
+\end{listing}
